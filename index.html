@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Escape the Maze</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Preload local images -->
+  <link rel="preload" as="image" href="./images/ghagrids_hut.png">
+  <link rel="preload" as="image" href="./images/hero.png">
+  <link rel="preload" as="image" href="./images/bg.png">
+  <link rel="preload" as="image" href="./images/win.png">
+  <link rel="preload" as="image" href="./images/food_1.png">
+  <link rel="preload" as="image" href="./images/food_2.png">
+  <link rel="preload" as="image" href="./images/food_3.png">
+  <link rel="preload" as="image" href="./images/food_4.png">
+  <link rel="preload" as="image" href="./images/food_5.png">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Merriweather', serif;
+      background-color: #e4f9ed;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: #34eded;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      min-height: 100vh;
+      background-image: url('./images/ghagrids_hut.png');
+    }
+
+    .title-badge{
+      background: #0d106e;
+      color: #fff;
+      border-radius: 6px;
+      padding: 8px 14px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0 6px;
+    }
+    .title-badge h1{ margin: 0; font-size: 1.8rem; color: inherit; text-shadow: none; }
+
+    .top-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .btn {
+      background: #0d106e;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      font-family: inherit;
+    }
+    .btn:hover { background: #0da473; transform: translateY(-1px); }
+    .btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+    /* Check must stay blue + white text */
+    #task-check{
+      background: #0d106e !important;
+      color: #fff !important;
+    }
+    #task-check:hover{
+      background: #0d106e !important;
+      transform: none !important;
+    }
+
+    .select-wrap{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background: rgba(13, 16, 110, 0.92);
+      border-radius: 8px;
+      padding: 6px 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      color:#fff;
+      font-size: 0.9rem;
+    }
+    select.level-select{
+      font-family: inherit;
+      font-weight: 700;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px;
+      padding: 6px 10px;
+      outline: none;
+      cursor: pointer;
+    }
+    select.level-select option{ color:#0d106e; }
+
+    .ui-panel {
+      background: rgba(13, 16, 110, 0.92);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 6px 0;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(2px);
+      color: #fff;
+    }
+
+    #keys-display { display: flex; gap: 3px; }
+    .key-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0.3;
+    }
+    .key-icon.collected { opacity: 1; }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      margin: 8px 0;
+    }
+
+    canvas {
+      background: rgba(255,255,255,0.55);
+      border-radius: 8px;
+      display: block;
+      width: 100%;
+      height: 100%;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.18);
+    }
+
+    #asset-warning {
+      display: none;
+      max-width: 600px;
+      width: 100%;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 235, 235, 0.95);
+      color: #7a0b0b;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      font-size: 0.9rem;
+      line-height: 1.3;
+    }
+    #asset-warning code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.72);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-content {
+      background: rgba(13,16,110,0.96);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      text-align: center;
+      max-width: 92%;
+      width: 440px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      color: #fff;
+      backdrop-filter: blur(3px);
+      font-family: 'Merriweather', serif;
+    }
+
+    .win-img{
+      width: 180px;
+      max-width: 65%;
+      height: auto;
+      margin: 8px auto 10px;
+      display: block;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+    }
+    .win-actions{
+      margin-top: 10px;
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      flex-wrap: wrap;
+    }
+
+    /* Question overlay: semi-transparent (NOT button color) */
+    .task-q{
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff !important;
+      font-weight: 700;
+      font-family: 'Merriweather', serif;
+      line-height: 1.25;
+      text-align:left;
+    }
+
+    .rw-meta{
+      opacity: 0.85;
+      font-size: 0.9rem;
+      margin-top: 8px;
+      text-align:left;
+    }
+
+    /* Medium MCQ options */
+    .mcq-options{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top:12px;
+    }
+    .opt-btn{
+      width:100%;
+      text-align:left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      color:#fff;
+      font-weight:700;
+      cursor:pointer;
+      transition: transform .12s, background .12s;
+      font-family: inherit;
+    }
+    .opt-btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.18); }
+    .opt-btn.selected{
+      outline: 2px solid rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.22);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="title-badge">
+    <h1>Escape the Maze</h1>
+  </div>
+
+  <div class="top-bar">
+    <button id="new-maze" class="btn">New Maze</button>
+    <button id="replay" class="btn">Replay</button>
+
+    <div class="select-wrap" aria-label="Difficulty">
+      <span>Difficulty:</span>
+      <select id="difficulty" class="level-select">
+        <option value="easy" selected>Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="asset-warning"></div>
+
+  <div class="ui-panel">
+    Keys: <span id="keys-collected">0</span>/<span id="keys-total">5</span>
+    <div id="keys-display">
+      <div class="key-icon" id="key-0"></div>
+      <div class="key-icon" id="key-1"></div>
+      <div class="key-icon" id="key-2"></div>
+      <div class="key-icon" id="key-3"></div>
+      <div class="key-icon" id="key-4"></div>
+    </div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="mazeCanvas"></canvas>
+  </div>
+
+  <!-- TASK MODAL -->
+  <div id="task-modal" class="modal">
+    <div class="modal-content">
+
+      <!-- HARD: Right/Wrong -->
+      <div id="task-rightwrong" style="display:none; text-align:left;">
+        <div id="rw-question" class="task-q" style="margin-top:10px;"></div>
+        <div id="rw-meta" class="rw-meta"></div>
+        <div class="win-actions" style="justify-content:flex-end;">
+          <button id="rw-right" class="btn">Right</button>
+          <button id="rw-wrong" class="btn">Wrong</button>
+        </div>
+      </div>
+
+      <!-- MEDIUM: MCQ (2 per key) -->
+      <div id="task-mcq" style="display:none; text-align:left;">
+        <div id="mcq-question" class="task-q" style="margin-top:10px;"></div>
+
+        <div id="mcq-options" class="mcq-options">
+          <button class="opt-btn" data-idx="0" id="opt-0">a)</button>
+          <button class="opt-btn" data-idx="1" id="opt-1">b)</button>
+          <button class="opt-btn" data-idx="2" id="opt-2">c)</button>
+        </div>
+
+        <div id="mcq-meta" class="rw-meta"></div>
+
+        <div class="win-actions" style="justify-content:flex-end;">
+          <button id="mcq-submit" class="btn">Submit</button>
+        </div>
+      </div>
+
+      <!-- EASY/MED: What's it? -->
+      <div id="task-guess" style="display:none;">
+        <img id="task-img" class="win-img" src="" alt="task" style="filter: blur(10px);">
+        <p style="margin-top:8px;">What's it?</p>
+        <div class="win-actions">
+          <button id="task-check" class="btn">Check</button>
+          <button id="task-continue" class="btn" style="display:none;">Continue</button>
+        </div>
+      </div>
+
+      <!-- EASY/MED: 3 Questions -->
+      <div id="task-questions" style="display:none; text-align:left;">
+        <div id="task-q-list" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;"></div>
+        <div class="win-actions" style="justify-content:flex-end;">
+          <button id="task-submit" class="btn">Continue</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="win-modal" class="modal">
+    <div class="modal-content">
+      <h2>Bravo! 🎉</h2>
+      <img class="win-img" id="win-img" src="./images/win.png" alt="win">
+      <p>Well done!</p>
+      <p>Moves: <strong><span id="final-moves">0</span></strong></p>
+      <div class="win-actions">
+        <button id="close-modal" class="btn">Restart</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const ROWS = 11;
+  const COLS = 11;
+  const WALL = 1;
+  const PATH = 0;
+
+  const KEY_COUNT = 5;
+  const IMG_BASE = './images/';
+
+  const KEY_SIZE_MULT   = 0.78;
+  const HERO_SIZE_MULT  = 1.75;
+  const GOAL_SIZE_MULT  = 1.55;
+
+  const WALL_FALLBACK_COLOR = '#6FD67F';
+  document.getElementById('keys-total').textContent = String(KEY_COUNT);
+
+  // ===== Difficulty config =====
+  const DIFFICULTIES = {
+    easy: {
+      label: "Easy",
+      taskBagTemplate: [0,0,0, 1,2,3],
+      questionSets: [
+        [
+          "What vegetables do you like?",
+          "What vegetables can your mom cook?",
+          "What vegetable juice do you drink?"
+        ],
+        [
+          "What fruit do you like?",
+          "What fruit juice can you drink?",
+          "What fruit don't you like?"
+        ],
+        [
+          "What food do you like?",
+          "What food can your mom cook?",
+          "What food don't you eat?"
+        ]
+      ]
+    },
+    medium: { label: "Medium" },
+    hard: { label: "Hard" }
+  };
+
+  let difficulty = "easy";
+  function getDifficultyCfg() {
+    return DIFFICULTIES[difficulty] || DIFFICULTIES.easy;
+  }
+
+  // ---- visible debug ----
+  const assetWarning = document.getElementById('asset-warning');
+  const missing = [];
+
+  function showAssetWarning() {
+    if (missing.length === 0) {
+      assetWarning.style.display = 'none';
+      assetWarning.innerHTML = '';
+      return;
+    }
+    assetWarning.style.display = 'block';
+    assetWarning.innerHTML =
+      `<b>Images failed to load.</b><br>` +
+      `Make sure the <code>images</code> folder is next to this HTML file and filenames match exactly.<br>` +
+      `Missing:<br><code>${missing.join('<br>')}</code><br><br>` +
+      `<b>If you run inside Canva (embed HTML):</b> <code>./images/...</code> often won’t work — use direct URLs (hosting / GitHub Pages).`;
+  }
+
+  function loadImage(src) {
+    const img = new Image();
+    img.src = src;
+    img.onerror = () => {
+      console.error('❌ Image failed:', src);
+      if (!missing.includes(src)) missing.push(src);
+      showAssetWarning();
+    };
+    return img;
+  }
+
+  // ---- images ----
+  const playerImg  = loadImage(IMG_BASE + 'hero.png');
+  const goalImg    = loadImage('https://i.ibb.co/3JCnKQ2/Chat-GPT-Image-20-2025-15-59-48.png');
+  const wallTexImg = loadImage(IMG_BASE + 'bg.png');
+  loadImage(IMG_BASE + 'ghagrids_hut.png');
+
+  const keyImgs = [
+    loadImage(IMG_BASE + 'food_1.png'),
+    loadImage(IMG_BASE + 'food_2.png'),
+    loadImage(IMG_BASE + 'food_3.png'),
+    loadImage(IMG_BASE + 'food_4.png'),
+    loadImage(IMG_BASE + 'food_5.png'),
+  ];
+
+  // ---- state ----
+  let maze = [];
+  let originalKeys = [];
+  let originalGoal = null;
+  let player = { x: 1, y: 1 };
+  let keys = [];
+  let goal = null;
+  let collectedKeys = 0;
+  let moves = 0;
+
+  let ctx, canvas;
+  let cellSize;
+  let wallPattern = null;
+
+  function tryBuildPatterns() {
+    if (!ctx) return;
+    if (wallTexImg.complete && wallTexImg.naturalWidth) {
+      wallPattern = ctx.createPattern(wallTexImg, 'repeat');
+    }
+  }
+
+  [playerImg, goalImg, wallTexImg, ...keyImgs].forEach(img => {
+    img.addEventListener?.('load', () => {
+      tryBuildPatterns();
+      if (canvas && ctx && maze.length > 0) render();
+    });
+  });
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function buildSpritePool() { return shuffle([0,1,2,3,4]); }
+
+  function applyKeyIconBackgrounds() {
+    keys.forEach((k, i) => {
+      const el = document.getElementById(`key-${i}`);
+      if (!el) return;
+      const img = keyImgs[k.spriteIndex] || keyImgs[0];
+      el.style.backgroundImage = `url('${img.src}')`;
+    });
+  }
+
+  // ===== Task modal helpers =====
+  let taskActive = false;
+  let pendingKeyRef = null;
+
+  function setUiLocked(locked) {
+    const newMazeBtn = document.getElementById('new-maze');
+    const replayBtn  = document.getElementById('replay');
+    const diffSel    = document.getElementById('difficulty');
+    if (!newMazeBtn || !replayBtn || !diffSel) return;
+
+    newMazeBtn.disabled = locked;
+    replayBtn.disabled  = locked;
+    diffSel.disabled    = locked;
+  }
+
+  function showOnlyTaskBlock(blockId) {
+    const ids = ["task-rightwrong", "task-mcq", "task-guess", "task-questions"];
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = (id === blockId) ? "block" : "none";
+    });
+  }
+
+  function openTaskModal() {
+    setUiLocked(true);
+    document.getElementById('task-modal').style.display = 'flex';
+  }
+
+  function closeTaskModal() {
+    document.getElementById('task-modal').style.display = 'none';
+    setUiLocked(false);
+  }
+
+  function awardPendingKey() {
+    if (pendingKeyRef && !pendingKeyRef.collected) {
+      pendingKeyRef.collected = true;
+      collectedKeys++;
+      updateKeysUI();
+      checkAllKeysCollected();
+      render();
+    }
+    pendingKeyRef = null;
+    taskActive = false;
+  }
+
+  // ===== EASY tasks (unchanged) =====
+  let taskBag = [];
+  let guessBag = [];
+
+  function refillTaskBag() {
+    const tpl = (DIFFICULTIES.easy.taskBagTemplate || [0,0,0,1,2,3]).slice();
+    taskBag = shuffle(tpl);
+  }
+  function nextTaskType() {
+    if (!taskBag.length) refillTaskBag();
+    return taskBag.pop();
+  }
+  function refillGuessBag() { guessBag = shuffle([0,1,2,3,4]); }
+  function nextGuessSpriteIndex() {
+    if (!guessBag.length) refillGuessBag();
+    return guessBag.pop();
+  }
+
+  function openGuessTask(keyRef) {
+    taskActive = true;
+    pendingKeyRef = keyRef;
+
+    showOnlyTaskBlock("task-guess");
+
+    const imgEl = document.getElementById("task-img");
+    const btnCheck = document.getElementById("task-check");
+    const btnCont = document.getElementById("task-continue");
+
+    const spriteIndex = nextGuessSpriteIndex();
+    imgEl.src = (keyImgs[spriteIndex] || keyImgs[0]).src;
+
+    imgEl.style.filter = "blur(10px)";
+    btnCont.style.display = "none";
+    btnCheck.style.display = "inline-flex";
+
+    openTaskModal();
+
+    btnCheck.onclick = () => {
+      imgEl.style.filter = "blur(0px)";
+      btnCheck.style.display = "none";
+      btnCont.style.display = "inline-flex";
+    };
+
+    btnCont.onclick = () => {
+      closeTaskModal();
+      awardPendingKey();
+    };
+  }
+
+  function openQuestionsTask(setIndex, keyRef) {
+    taskActive = true;
+    pendingKeyRef = keyRef;
+
+    showOnlyTaskBlock("task-questions");
+
+    const list = document.getElementById("task-q-list");
+    const btn = document.getElementById("task-submit");
+    const sets = DIFFICULTIES.easy.questionSets;
+
+    list.innerHTML = "";
+    sets[setIndex].forEach(q => {
+      const row = document.createElement("div");
+      row.className = "task-q";
+      row.textContent = q;
+      list.appendChild(row);
+    });
+
+    openTaskModal();
+
+    btn.onclick = () => {
+      closeTaskModal();
+      awardPendingKey();
+    };
+  }
+
+  function startEasyTaskForKey(keyRef) {
+    const pick = nextTaskType();
+    if (pick === 0) openGuessTask(keyRef);
+    else openQuestionsTask(pick - 1, keyRef);
+  }
+
+  // ===== HARD tasks (as before, 2 per key, Right/Wrong) =====
+  const HARD_BLOCKS = {
+    present_simple: {
+      label: "Present Simple",
+      questions: [
+        "What do you like to eat for breakfast?",
+        "Do you read books every day?",
+        "Where do you usually play after school?",
+        "Does your family cook dinner at home?",
+        "Do you drink tea in the morning?"
+      ]
+    },
+    present_continuous: {
+      label: "Present Continuous",
+      questions: [
+        "What are you reading right now?",
+        "Are you playing on your phone at the moment?",
+        "Is your mom cooking now?",
+        "Who are they playing with in the park now?",
+        "Are you going to school right now?"
+      ]
+    },
+    future_simple: {
+      label: "Future Simple",
+      questions: [
+        "What will you read tomorrow?",
+        "Will you buy something this weekend?",
+        "Where will you go on Saturday?",
+        "Will your family cook dinner tonight?",
+        "Will you play with your friends tomorrow?"
+      ]
+    },
+    past_simple: {
+      label: "Past Simple",
+      questions: [
+        "Where did you go yesterday?",
+        "Did you drink water this morning?",
+        "What did you eat for dinner last night?",
+        "Did she buy a new book last week?",
+        "Did you sleep well last night?"
+      ]
+    },
+    extra_mixed: {
+      label: "Extra (Mixed)",
+      questions: [
+        "What do you usually do after school?",
+        "Are you doing homework now?",
+        "Will you help your family tomorrow?",
+        "Did you watch TV yesterday?",
+        "Do you like English lessons?"
+      ]
+    }
+  };
+
+  const HARD_BLOCK_KEYS = Object.keys(HARD_BLOCKS);
+  let hardBlockBag = [];
+  let hardQuestionBags = {};
+  let hardQuestionsLeftForThisKey = 0;
+  let lastHardBlockKey = null;
+
+  function refillHardBlockBag() { hardBlockBag = shuffle(HARD_BLOCK_KEYS.slice()); }
+  function refillHardQuestionBags() {
+    hardQuestionBags = {};
+    HARD_BLOCK_KEYS.forEach(k => {
+      hardQuestionBags[k] = shuffle(HARD_BLOCKS[k].questions.slice());
+    });
+  }
+  function drawHardBlock(excludeKey) {
+    if (!hardBlockBag.length) refillHardBlockBag();
+    let candidates = hardBlockBag.filter(k => k !== excludeKey);
+    if (!candidates.length) { refillHardBlockBag(); candidates = hardBlockBag.filter(k => k !== excludeKey); }
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    const idx = hardBlockBag.indexOf(picked);
+    if (idx >= 0) hardBlockBag.splice(idx, 1);
+    return picked;
+  }
+  function drawHardQuestion(blockKey) {
+    if (!hardQuestionBags[blockKey] || !hardQuestionBags[blockKey].length) {
+      hardQuestionBags[blockKey] = shuffle(HARD_BLOCKS[blockKey].questions.slice());
+    }
+    return hardQuestionBags[blockKey].pop();
+  }
+
+  function openHardRightWrongQuestion() {
+    showOnlyTaskBlock("task-rightwrong");
+
+    const qEl = document.getElementById("rw-question");
+    const metaEl = document.getElementById("rw-meta");
+    const btnRight = document.getElementById("rw-right");
+    const btnWrong = document.getElementById("rw-wrong");
+
+    const exclude = lastHardBlockKey;
+    const blockKey = drawHardBlock(exclude);
+    const block = HARD_BLOCKS[blockKey];
+    const q = drawHardQuestion(blockKey);
+
+    lastHardBlockKey = blockKey;
+
+    qEl.textContent = q;
+    metaEl.textContent = `Block: ${block.label} • Questions left for this key: ${hardQuestionsLeftForThisKey}`;
+
+    openTaskModal();
+
+    btnRight.onclick = () => {
+      hardQuestionsLeftForThisKey--;
+      if (hardQuestionsLeftForThisKey > 0) {
+        openHardRightWrongQuestion();
+      } else {
+        closeTaskModal();
+        awardPendingKey();
+      }
+    };
+
+    btnWrong.onclick = () => {
+      closeTaskModal();
+      taskActive = false;
+      pendingKeyRef = null;
+      replay(); // restart run (same maze)
+    };
+  }
+
+  function startHardTaskForKey(keyRef) {
+    taskActive = true;
+    pendingKeyRef = keyRef;
+    hardQuestionsLeftForThisKey = 2;
+    openHardRightWrongQuestion();
+  }
+
+  // ===== MEDIUM tasks (NEW): 2 MCQ per key, non-repeat per run =====
+  const MEDIUM_QUESTIONS = [
+    { q: "She usually (go) to school by bus.", a: ["goes","go","will go"], c: 0 },
+    { q: "They (play) football every Saturday.", a: ["plays","play","will play"], c: 1 },
+    { q: "I (read) a book in the evening.", a: ["read","reads","will read"], c: 0 },
+    { q: "He (drink) milk every morning.", a: ["drink","drinks","will drink"], c: 1 },
+    { q: "We (cook) dinner at home on Fridays.", a: ["cooks","cook","will cook"], c: 1 },
+    { q: "My sister (like) cartoons.", a: ["likes","like","will like"], c: 0 },
+    { q: "Tom often (buy) snacks after school.", a: ["buy","buys","will buy"], c: 1 },
+    { q: "The cat (sleep) on the sofa every day.", a: ["sleep","sleeps","will sleep"], c: 1 },
+    { q: "My friends (swim) in the pool on Sundays.", a: ["swims","swim","will swim"], c: 1 },
+    { q: "Your dad (read) the news every morning.", a: ["read","reads","will read"], c: 1 },
+    { q: "I (go) to the park tomorrow.", a: ["go","goes","will go"], c: 2 },
+    { q: "She (play) with her friend next week.", a: ["plays","play","will play"], c: 2 },
+    { q: "We (buy) a new game on Saturday.", a: ["buy","buys","will buy"], c: 2 },
+    { q: "They (cook) dinner tonight.", a: ["cooks","cook","will cook"], c: 2 },
+    { q: "He (read) this story tomorrow.", a: ["reads","read","will read"], c: 2 },
+    { q: "My mom (drink) tea later.", a: ["drinks","drink","will drink"], c: 2 },
+    { q: "The children (go) to the zoo next month.", a: ["goes","go","will go"], c: 2 },
+    { q: "I (sleep) early tonight.", a: ["sleep","sleeps","will sleep"], c: 2 },
+    { q: "She (like) this movie, I think.", a: ["likes","like","will like"], c: 0 },
+    { q: "We (swim) in the sea tomorrow.", a: ["swim","swims","will swim"], c: 2 },
+  ];
+
+  let mediumBag = [];               // shuffled indices
+  let mediumQuestionsLeftForThisKey = 0;
+  let mediumSelectedIdx = null;
+
+  function refillMediumBag() {
+    // Non-repeat for the whole run: shuffle all, we will use first 10 (2 per key).
+    mediumBag = shuffle([...Array(MEDIUM_QUESTIONS.length).keys()]);
+  }
+  function drawMediumQuestion() {
+    if (!mediumBag.length) refillMediumBag();
+    return MEDIUM_QUESTIONS[mediumBag.pop()];
+  }
+
+  function clearMediumSelection() {
+    mediumSelectedIdx = null;
+    for (let i = 0; i < 3; i++) {
+      document.getElementById(`opt-${i}`).classList.remove("selected");
+    }
+  }
+
+  function openMediumMCQQuestion() {
+    showOnlyTaskBlock("task-mcq");
+
+    const qEl = document.getElementById("mcq-question");
+    const metaEl = document.getElementById("mcq-meta");
+    const submitBtn = document.getElementById("mcq-submit");
+
+    const item = drawMediumQuestion();
+
+    qEl.textContent = item.q;
+    metaEl.textContent = `Questions left for this key: ${mediumQuestionsLeftForThisKey}`;
+
+    // fill options
+    document.getElementById("opt-0").textContent = `a) ${item.a[0]}`;
+    document.getElementById("opt-1").textContent = `b) ${item.a[1]}`;
+    document.getElementById("opt-2").textContent = `c) ${item.a[2]}`;
+
+    clearMediumSelection();
+    openTaskModal();
+
+    // option clicks
+    for (let i = 0; i < 3; i++) {
+      const btn = document.getElementById(`opt-${i}`);
+      btn.onclick = () => {
+        clearMediumSelection();
+        mediumSelectedIdx = i;
+        btn.classList.add("selected");
+      };
+    }
+
+    submitBtn.onclick = () => {
+      if (mediumSelectedIdx === null) return; // must choose
+
+      const isCorrect = (mediumSelectedIdx === item.c);
+
+      if (!isCorrect) {
+        // Wrong -> restart run
+        closeTaskModal();
+        taskActive = false;
+        pendingKeyRef = null;
+        replay();
+        return;
+      }
+
+      // Correct
+      mediumQuestionsLeftForThisKey--;
+
+      if (mediumQuestionsLeftForThisKey > 0) {
+        openMediumMCQQuestion();
+      } else {
+        closeTaskModal();
+        awardPendingKey();
+      }
+    };
+  }
+
+  function startMediumTaskForKey(keyRef) {
+    taskActive = true;
+    pendingKeyRef = keyRef;
+    mediumQuestionsLeftForThisKey = 2;
+    openMediumMCQQuestion();
+  }
+
+  function startTaskForKey(keyRef) {
+    if (difficulty === "hard") startHardTaskForKey(keyRef);
+    else if (difficulty === "medium") startMediumTaskForKey(keyRef);
+    else startEasyTaskForKey(keyRef);
+  }
+
+  // ===== INIT =====
+  document.addEventListener('DOMContentLoaded', () => {
+    canvas = document.getElementById('mazeCanvas');
+    ctx = canvas.getContext('2d');
+
+    tryBuildPatterns();
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const diffSel = document.getElementById('difficulty');
+    diffSel.addEventListener('change', (e) => {
+      difficulty = e.target.value || "easy";
+      generateNewMaze();
+    });
+
+    generateNewMaze();
+
+    document.getElementById('new-maze').addEventListener('click', generateNewMaze);
+    document.getElementById('replay').addEventListener('click', replay);
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      document.getElementById('win-modal').style.display = 'none';
+      replay();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const winOpen = document.getElementById('win-modal').style.display === 'flex';
+      if (taskActive || winOpen) {
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+        return;
+      }
+
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+      switch (e.key) {
+        case 'ArrowUp':    movePlayer(0, -1); break;
+        case 'ArrowDown':  movePlayer(0, 1);  break;
+        case 'ArrowLeft':  movePlayer(-1, 0); break;
+        case 'ArrowRight': movePlayer(1, 0);  break;
+      }
+    });
+  });
+
+  function resizeCanvas() {
+    const container = document.getElementById('canvas-container');
+    const size = Math.min(container.clientWidth, container.clientHeight);
+    canvas.width = size;
+    canvas.height = size;
+    cellSize = size / COLS;
+    if (maze.length > 0) render();
+  }
+
+  function generateNewMaze() {
+    maze = Array(ROWS).fill().map(() => Array(COLS).fill(WALL));
+    const stack = [{ x: 1, y: 1 }];
+    maze[1][1] = PATH;
+
+    const directions = [
+      { dx: 0, dy: -2 },
+      { dx: 2, dy: 0 },
+      { dx: 0, dy: 2 },
+      { dx: -2, dy: 0 }
+    ];
+
+    while (stack.length > 0) {
+      const current = stack[stack.length - 1];
+      const neighbors = [];
+
+      for (const dir of directions) {
+        const nx = current.x + dir.dx;
+        const ny = current.y + dir.dy;
+        if (nx > 0 && nx < COLS - 1 && ny > 0 && ny < ROWS - 1 && maze[ny][nx] === WALL) {
+          neighbors.push({ x: nx, y: ny, dir });
+        }
+      }
+
+      if (neighbors.length > 0) {
+        const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+        const wallX = current.x + next.dir.dx / 2;
+        const wallY = current.y + next.dir.dy / 2;
+        maze[wallY][wallX] = PATH;
+        maze[next.y][next.x] = PATH;
+        stack.push(next);
+      } else {
+        stack.pop();
+      }
+    }
+
+    const reachable = getReachableCells(maze, 1, 1);
+    const spritePool = buildSpritePool();
+
+    originalKeys = [];
+    const used = new Set(['1,1']);
+
+    let guard = 0;
+    while (originalKeys.length < KEY_COUNT && guard < 5000) {
+      guard++;
+      const pos = reachable[Math.floor(Math.random() * reachable.length)];
+      const k = `${pos.x},${pos.y}`;
+      if (used.has(k)) continue;
+      used.add(k);
+
+      originalKeys.push({
+        x: pos.x,
+        y: pos.y,
+        spriteIndex: spritePool[originalKeys.length] ?? 0
+      });
+    }
+
+    originalGoal = null;
+    resetGameState();
+    render();
+  }
+
+  function replay() {
+    resetGameState();
+    render();
+  }
+
+  function resetGameState() {
+    player = { x: 1, y: 1 };
+    moves = 0;
+
+    keys = originalKeys.map(k => ({
+      x: k.x,
+      y: k.y,
+      collected: false,
+      spriteIndex: Number.isInteger(k.spriteIndex) ? k.spriteIndex : 0
+    }));
+
+    collectedKeys = 0;
+
+    // Exit must disappear at the start of every new run
+    originalGoal = null;
+    goal = null;
+
+    applyKeyIconBackgrounds();
+
+    // Easy bags
+    refillTaskBag();
+    refillGuessBag();
+
+    // Hard reset
+    refillHardBlockBag();
+    refillHardQuestionBags();
+    lastHardBlockKey = null;
+    hardQuestionsLeftForThisKey = 0;
+
+    // Medium reset (non-repeat per run)
+    refillMediumBag();
+    mediumQuestionsLeftForThisKey = 0;
+    clearMediumSelection();
+
+    updateKeysUI();
+  }
+
+  function getReachableCells(maze, sx, sy) {
+    const visited = Array(ROWS).fill().map(() => Array(COLS).fill(false));
+    const result = [];
+    const queue = [{ x: sx, y: sy }];
+    visited[sy][sx] = true;
+    const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+
+    while (queue.length) {
+      const {x, y} = queue.shift();
+      result.push({x, y});
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && !visited[ny][nx] && maze[ny][nx] === PATH) {
+          visited[ny][nx] = true;
+          queue.push({x: nx, y: ny});
+        }
+      }
+    }
+    return result;
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (maze[y][x] === WALL) {
+          ctx.fillStyle = wallPattern ? wallPattern : WALL_FALLBACK_COLOR;
+          ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    keys.forEach((key) => {
+      if (!key.collected) {
+        const size = cellSize * KEY_SIZE_MULT;
+        const img = keyImgs[key.spriteIndex] || keyImgs[0];
+        if (img.complete && img.naturalWidth) {
+          ctx.drawImage(
+            img,
+            (key.x + 0.5) * cellSize - size / 2,
+            (key.y + 0.5) * cellSize - size / 2,
+            size, size
+          );
+        }
+      }
+    });
+
+    if (goal) {
+      if (goalImg.complete && goalImg.naturalWidth) {
+        const size = cellSize * GOAL_SIZE_MULT;
+        ctx.drawImage(
+          goalImg,
+          (goal.x + 0.5) * cellSize - size / 2,
+          (goal.y + 0.5) * cellSize - size / 2,
+          size, size
+        );
+      } else {
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc((goal.x + 0.5) * cellSize, (goal.y + 0.5) * cellSize, cellSize * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (playerImg.complete && playerImg.naturalWidth) {
+      const size = cellSize * HERO_SIZE_MULT;
+      ctx.drawImage(
+        playerImg,
+        (player.x + 0.5) * cellSize - size / 2,
+        (player.y + 0.5) * cellSize - size / 2,
+        size, size
+      );
+    } else {
+      ctx.fillStyle = '#06b6d4';
+      ctx.beginPath();
+      ctx.arc((player.x + 0.5) * cellSize, (player.y + 0.5) * cellSize, cellSize * 0.33, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function movePlayer(dx, dy) {
+    if (taskActive) return;
+
+    const newX = player.x + dx;
+    const newY = player.y + dy;
+
+    if (newX >= 0 && newX < COLS && newY >= 0 && newY < ROWS && maze[newY][newX] === PATH) {
+      player.x = newX;
+      player.y = newY;
+      moves++;
+
+      for (const key of keys) {
+        if (!key.collected && key.x === player.x && key.y === player.y) {
+          startTaskForKey(key);
+          return;
+        }
+      }
+
+      if (goal && collectedKeys === KEY_COUNT && player.x === goal.x && player.y === goal.y) {
+        showWinModal();
+        return;
+      }
+
+      render();
+    }
+  }
+
+  function updateKeysUI() {
+    document.getElementById('keys-collected').textContent = collectedKeys;
+    keys.forEach((key, index) => {
+      const el = document.getElementById(`key-${index}`);
+      if (!el) return;
+      el.classList.toggle('collected', key.collected);
+    });
+  }
+
+  function checkAllKeysCollected() {
+    if (collectedKeys === KEY_COUNT && !goal) {
+      const reachable = getReachableCells(maze, 1, 1);
+      const candidates = reachable.filter(p =>
+        !(p.x === player.x && p.y === player.y) &&
+        !keys.some(k => k.x === p.x && k.y === p.y)
+      );
+
+      goal = candidates.length
+        ? candidates[Math.floor(Math.random() * candidates.length)]
+        : { x: COLS - 2, y: ROWS - 2 };
+
+      originalGoal = { x: goal.x, y: goal.y };
+      render();
+    }
+  }
+
+  function showWinModal() {
+    document.getElementById('final-moves').textContent = moves;
+    document.getElementById('win-modal').style.display = 'flex';
+  }
+</script>
+
+</body>
+</html>
